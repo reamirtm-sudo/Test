@@ -43,7 +43,7 @@ class PadAccessibilityService : AccessibilityService() {
     private fun showPad() {
         if (padView != null) return
         val view = GamepadOverlayView(this, this)
-        val height = dp(196)
+        val height = (resources.displayMetrics.heightPixels * 0.44f).toInt().coerceAtLeast(dp(190)).coerceAtMost(dp(280))
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
             height,
@@ -83,7 +83,7 @@ class PadAccessibilityService : AccessibilityService() {
             params.y = dp(12)
         } else {
             params.width = WindowManager.LayoutParams.MATCH_PARENT
-            params.height = dp(196)
+            params.height = (resources.displayMetrics.heightPixels * 0.44f).toInt().coerceAtLeast(dp(190)).coerceAtMost(dp(280))
             params.gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
             params.x = 0
             params.y = 0
