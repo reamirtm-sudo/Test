@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PocketPad</string>
+    <string name="accessibility_description">Показывает экранный геймпад и отправляет касания по выбранным точкам. Содержимое экрана не считывается.</string>
+</resources>
