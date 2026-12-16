@@ -31,7 +31,7 @@ class MainActivity : Activity() {
         val scroll = ScrollView(this).apply { addView(page) }
 
         page.addView(label("POCKETPAD", 28f, Color.WHITE, true))
-        page.addView(label("Экранный геймпад для Android", 15f, Color.LTGRAY))
+        page.addView(label("Геймпад поверх Car Parking Multiplayer 2", 15f, Color.LTGRAY))
         page.addView(space(18))
 
         statusView = label("", 14f, Color.rgb(80, 220, 190), true)
@@ -41,20 +41,28 @@ class MainActivity : Activity() {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         })
         page.addView(space(8))
-        page.addView(actionButton("Проверить статус") { refreshStatus() })
+        page.addView(actionButton("ВЫКЛЮЧИТЬ геймпад") {
+            PadAccessibilityService.disableFromActivity()
+            refreshStatus()
+        })
         page.addView(space(20))
 
-        page.addView(label("Настройка касаний", 19f, Color.WHITE, true))
+        page.addView(label("Настройка точек касания", 19f, Color.WHITE, true))
         page.addView(label(
-            "Перед запуском открой игру и посмотри, где расположены газ, тормоз, ручник и камера. Ползунками выставь примерные координаты этих кнопок на экране.",
+            "Сначала зайди в режим езды, чтобы на экране появились игровые кнопки. Затем подстрой координаты под них. На экране гаража газ, тормоз и руль игры не отображаются, поэтому в гараже проверить их нельзя.",
             13f, Color.LTGRAY
         ))
         page.addView(space(10))
 
+        addPointEditor(page, "Центр игрового руля", "steer")
         addPointEditor(page, "A — Газ", "gas")
         addPointEditor(page, "B — Тормоз", "brake")
         addPointEditor(page, "X — Ручник", "handbrake")
         addPointEditor(page, "Y — Камера", "camera")
+        addPointEditor(page, "LB — Дополнительная кнопка 1", "lights")
+        addPointEditor(page, "RB — Дополнительная кнопка 2", "horn")
+        addPointEditor(page, "LT — Дополнительная кнопка 3", "lt")
+        addPointEditor(page, "RT — Дополнительная кнопка 4", "rt")
 
         page.addView(space(8))
         page.addView(actionButton("Сбросить координаты") {
@@ -63,12 +71,12 @@ class MainActivity : Activity() {
         })
         page.addView(space(16))
         page.addView(label(
-            "Как запустить: включи PocketPad в настройках специальных возможностей, вернись в игру — панель появится снизу. Чтобы убрать её, отключи сервис в тех же настройках.",
+            "Управление: нажми «−» на панели, чтобы свернуть её в маленький значок PAD. Нажми PAD, чтобы вернуть панель. Кнопка OFF полностью выключает сервис. В приложении также есть кнопка выключения.",
             13f, Color.LTGRAY
         ))
         page.addView(space(10))
         page.addView(label(
-            "Важно: приложение имитирует касания через Accessibility. Это не настоящий Bluetooth/Xbox-контроллер. Положение кнопок в игре может отличаться, поэтому сначала настрой координаты и проверь управление.",
+            "Приложение отправляет касания через Android Accessibility. Оно не меняет файлы игры и не является настоящим Bluetooth/Xbox-контроллером. Некоторые игровые экраны могут не принимать синтетические касания.",
             12f, Color.rgb(255, 205, 120)
         ))
 
@@ -89,9 +97,9 @@ class MainActivity : Activity() {
         )?.split(':')?.contains(expected) == true
 
         statusView.text = if (enabled) {
-            "● Сервис включён — геймпад должен отображаться поверх игры"
+            "● Сервис включён"
         } else {
-            "○ Сервис выключен — сначала включи его в настройках"
+            "○ Сервис выключен"
         }
     }
 
