@@ -12,8 +12,6 @@ import android.view.MotionEvent
 import android.view.View
 import kotlin.math.abs
 import kotlin.math.hypot
-import kotlin.math.min
-import kotlin.math.roundToInt
 
 private data class PadButton(
     val label: String,
@@ -32,20 +30,24 @@ class GamepadOverlayView(
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val handler = Handler(Looper.getMainLooper())
 
-    private var joystickActive = false
+    private var joystickPointerId = MotionEvent.INVALID_POINTER_ID
+    private var buttonPointerId = MotionEvent.INVALID_POINTER_ID
     private var joystickX = 0f
     private var joystickY = 0f
     private var pressedButton: PadButton? = null
-    private var lastSteerAt = 0L
+    private var lastControlAt = 0L
 
     private val joystickCenterX = 88f
     private val joystickRadius = 55f
 
-    private val repeatTap = object : Runnable {
+    private val repeatControls = object : Runnable {
         override fun run() {
-            val current = pressedButton ?: return
-            service.tapAction(current.action)
-            handler.postDelayed(this, 170L)
+            if (joystickPointerId == MotionEvent.INVALID_POINTER_ID &&
+                buttonPointerId == MotionEvent.INVALID_POINTER_ID
+            ) return
+
+            sendControls(force = true)
+            handler.postDelayed(this, 145L)
         }
     }
 
@@ -110,7 +112,6 @@ class GamepadOverlayView(
 
         drawText(canvas, "BACK", w * 0.43f, 66f, 9f, Color.LTGRAY, true)
         drawText(canvas, "START", w * 0.55f, 66f, 9f, Color.LTGRAY, true)
-
         canvas.restore()
     }
 
@@ -126,18 +127,23 @@ class GamepadOverlayView(
     )
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        val x = event.x / density
-        val y = event.y / density
         val w = width / density
         val h = height / density
         val stickY = h - 80f
 
         when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN -> {
-                if (hypot(x - joystickCenterX, y - stickY) <= joystickRadius + 18f) {
-                    joystickActive = true
+            MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
+                val index = event.actionIndex
+                val pointerId = event.getPointerId(index)
+                val x = event.getX(index) / density
+                val y = event.getY(index) / density
+
+                if (joystickPointerId == MotionEvent.INVALID_POINTER_ID &&
+                    hypot(x - joystickCenterX, y - stickY) <= joystickRadius + 18f
+                ) {
+                    joystickPointerId = pointerId
                     updateStick(x, y, stickY)
-                    sendSteer()
+                    startRepeatingControls()
                     return true
                 }
 
@@ -145,44 +151,79 @@ class GamepadOverlayView(
                     abs(x - it.centerX) <= it.width / 2f + 8f &&
                         abs(y - it.centerY) <= it.height / 2f + 8f
                 }
-                if (hit != null) {
+                if (hit != null && buttonPointerId == MotionEvent.INVALID_POINTER_ID) {
+                    buttonPointerId = pointerId
                     pressedButton = hit
-                    handler.removeCallbacks(repeatTap)
-                    service.tapAction(hit.action)
-                    handler.postDelayed(repeatTap, 170L)
+                    startRepeatingControls()
                     invalidate()
                     return true
                 }
-                return false
+                return joystickPointerId != MotionEvent.INVALID_POINTER_ID ||
+                    buttonPointerId != MotionEvent.INVALID_POINTER_ID
             }
 
             MotionEvent.ACTION_MOVE -> {
-                if (joystickActive) {
-                    updateStick(x, y, stickY)
-                    sendSteer()
-                    return true
+                if (joystickPointerId != MotionEvent.INVALID_POINTER_ID) {
+                    val index = event.findPointerIndex(joystickPointerId)
+                    if (index >= 0) {
+                        updateStick(
+                            event.getX(index) / density,
+                            event.getY(index) / density,
+                            stickY
+                        )
+                        sendControls()
+                    }
                 }
-                return pressedButton != null
+                return joystickPointerId != MotionEvent.INVALID_POINTER_ID ||
+                    buttonPointerId != MotionEvent.INVALID_POINTER_ID
             }
 
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                if (joystickActive) {
-                    joystickActive = false
-                    joystickX = 0f
-                    joystickY = 0f
-                    service.steer(0f, 0f)
-                    invalidate()
-                    return true
-                }
-                if (pressedButton != null) {
-                    pressedButton = null
-                    handler.removeCallbacks(repeatTap)
-                    invalidate()
-                    return true
-                }
+            MotionEvent.ACTION_POINTER_UP, MotionEvent.ACTION_UP -> {
+                val index = event.actionIndex
+                val pointerId = event.getPointerId(index)
+                finishPointer(pointerId)
+                return true
+            }
+
+            MotionEvent.ACTION_CANCEL -> {
+                finishAllPointers()
+                return true
             }
         }
-        return true
+        return joystickPointerId != MotionEvent.INVALID_POINTER_ID ||
+            buttonPointerId != MotionEvent.INVALID_POINTER_ID
+    }
+
+    private fun finishPointer(pointerId: Int) {
+        if (pointerId == joystickPointerId) {
+            joystickPointerId = MotionEvent.INVALID_POINTER_ID
+            joystickX = 0f
+            joystickY = 0f
+            invalidate()
+        }
+        if (pointerId == buttonPointerId) {
+            buttonPointerId = MotionEvent.INVALID_POINTER_ID
+            pressedButton = null
+            invalidate()
+        }
+
+        if (joystickPointerId == MotionEvent.INVALID_POINTER_ID &&
+            buttonPointerId == MotionEvent.INVALID_POINTER_ID
+        ) {
+            handler.removeCallbacks(repeatControls)
+        } else {
+            sendControls(force = true)
+        }
+    }
+
+    private fun finishAllPointers() {
+        joystickPointerId = MotionEvent.INVALID_POINTER_ID
+        buttonPointerId = MotionEvent.INVALID_POINTER_ID
+        joystickX = 0f
+        joystickY = 0f
+        pressedButton = null
+        handler.removeCallbacks(repeatControls)
+        invalidate()
     }
 
     private fun updateStick(x: Float, y: Float, centerY: Float) {
@@ -196,11 +237,23 @@ class GamepadOverlayView(
         invalidate()
     }
 
-    private fun sendSteer() {
+    private fun startRepeatingControls() {
+        handler.removeCallbacks(repeatControls)
+        sendControls(force = true)
+        handler.postDelayed(repeatControls, 145L)
+    }
+
+    private fun sendControls(force: Boolean = false) {
         val now = SystemClock.elapsedRealtime()
-        if (now - lastSteerAt < 115L) return
-        lastSteerAt = now
-        service.steer(joystickX, joystickY)
+        if (!force && now - lastControlAt < 70L) return
+        lastControlAt = now
+
+        val hasStick = joystickPointerId != MotionEvent.INVALID_POINTER_ID
+        service.applyControls(
+            action = pressedButton?.action,
+            steerX = if (hasStick) joystickX else null,
+            steerY = if (hasStick) joystickY else null
+        )
     }
 
     private fun drawText(
