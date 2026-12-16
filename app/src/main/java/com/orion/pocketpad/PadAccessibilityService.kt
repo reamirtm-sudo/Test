@@ -47,43 +47,50 @@ class PadAccessibilityService : AccessibilityService() {
         }
     }
 
-    fun tapAction(action: String) {
+    /**
+     * Sends the active stick and button together in one GestureDescription.
+     * Android cancels a service's previous dispatched gesture when a new one
+     * is submitted, so combining active controls prevents the stick and a
+     * held face button from cancelling each other.
+     */
+    fun applyControls(action: String?, steerX: Float?, steerY: Float?) {
         val metrics = displayMetrics()
-        val point = TouchMap.get(this, action)
-        dispatchLine(
-            point.x * metrics.widthPixels,
-            point.y * metrics.heightPixels,
-            point.x * metrics.widthPixels,
-            point.y * metrics.heightPixels,
-            65L
-        )
-    }
+        val builder = GestureDescription.Builder()
+        var strokes = 0
 
-    fun steer(dx: Float, dy: Float) {
-        val metrics = displayMetrics()
-        val centerX = metrics.widthPixels * 0.15f
-        val centerY = metrics.heightPixels * 0.82f
-        val radius = minOf(metrics.widthPixels, metrics.heightPixels) * 0.075f
-        dispatchLine(
-            centerX,
-            centerY,
-            centerX + dx.coerceIn(-1f, 1f) * radius,
-            centerY + dy.coerceIn(-1f, 1f) * radius,
-            100L
-        )
+        if (steerX != null && steerY != null) {
+            val centerX = metrics.widthPixels * 0.15f
+            val centerY = metrics.heightPixels * 0.82f
+            val radius = minOf(metrics.widthPixels, metrics.heightPixels) * 0.075f
+            val path = Path().apply {
+                moveTo(centerX, centerY)
+                lineTo(
+                    centerX + steerX.coerceIn(-1f, 1f) * radius,
+                    centerY + steerY.coerceIn(-1f, 1f) * radius
+                )
+            }
+            builder.addStroke(GestureDescription.StrokeDescription(path, 0, 180L))
+            strokes++
+        }
+
+        if (action != null) {
+            val point = TouchMap.get(this, action)
+            val x = point.x * metrics.widthPixels
+            val y = point.y * metrics.heightPixels
+            val path = Path().apply {
+                moveTo(x, y)
+                lineTo(x, y)
+            }
+            builder.addStroke(GestureDescription.StrokeDescription(path, 0, 180L))
+            strokes++
+        }
+
+        if (strokes > 0) {
+            dispatchGesture(builder.build(), null, Handler(Looper.getMainLooper()))
+        }
     }
 
     private fun displayMetrics(): DisplayMetrics = resources.displayMetrics
-
-    private fun dispatchLine(x1: Float, y1: Float, x2: Float, y2: Float, duration: Long) {
-        val path = Path().apply {
-            moveTo(x1, y1)
-            lineTo(x2, y2)
-        }
-        val stroke = GestureDescription.StrokeDescription(path, 0, duration)
-        val gesture = GestureDescription.Builder().addStroke(stroke).build()
-        dispatchGesture(gesture, null, Handler(Looper.getMainLooper()))
-    }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
 
