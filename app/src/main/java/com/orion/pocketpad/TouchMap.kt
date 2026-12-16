@@ -7,6 +7,7 @@ object TouchMap {
     private const val PREFS = "touch_map"
 
     private val defaults = mapOf(
+        "steer" to PointF(0.15f, 0.82f),
         "gas" to PointF(0.92f, 0.82f),
         "brake" to PointF(0.80f, 0.82f),
         "handbrake" to PointF(0.70f, 0.82f),
@@ -14,9 +15,7 @@ object TouchMap {
         "lights" to PointF(0.72f, 0.68f),
         "horn" to PointF(0.84f, 0.68f),
         "lt" to PointF(0.70f, 0.92f),
-        "rt" to PointF(0.84f, 0.92f),
-        "back" to PointF(0.48f, 0.92f),
-        "start" to PointF(0.56f, 0.92f)
+        "rt" to PointF(0.84f, 0.92f)
     )
 
     fun get(context: Context, action: String): PointF {
@@ -29,7 +28,6 @@ object TouchMap {
     }
 
     fun set(context: Context, action: String, x: Float? = null, y: Float? = null) {
-        val current = get(context, action)
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().apply {
             if (x != null) putFloat("${action}_x", x.coerceIn(0f, 1f))
             if (y != null) putFloat("${action}_y", y.coerceIn(0f, 1f))
@@ -39,7 +37,4 @@ object TouchMap {
     fun reset(context: Context) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().apply()
     }
-
-    fun default(action: String): PointF =
-        (defaults[action] ?: PointF(0.5f, 0.5f)).let { PointF(it.x, it.y) }
 }
