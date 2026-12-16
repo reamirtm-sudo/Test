@@ -144,23 +144,25 @@ class PadAccessibilityService : AccessibilityService() {
                 moveTo(start.x, start.y)
                 lineTo(target.x, target.y)
             }
-            nextStick = if (stickStroke == null) {
+            val stroke = if (stickStroke == null) {
                 GestureDescription.StrokeDescription(path, 0, segmentDuration, true)
             } else {
                 stickStroke!!.continueStroke(path, 0, segmentDuration, true)
             }
+            nextStick = stroke
             nextStickEnd = target
             stickContinues = true
-            builder.addStroke(nextStick)
+            builder.addStroke(stroke)
         } else if (stickStroke != null && stickEnd != null) {
             val pos = stickEnd!!
             val path = Path().apply {
                 moveTo(pos.x, pos.y)
                 lineTo(pos.x, pos.y)
             }
-            nextStick = stickStroke!!.continueStroke(path, 0, 1L, false)
+            val stroke = stickStroke!!.continueStroke(path, 0, 1L, false)
+            nextStick = stroke
             nextStickEnd = pos
-            builder.addStroke(nextStick)
+            builder.addStroke(stroke)
         }
 
         if (hasButton) {
@@ -174,23 +176,25 @@ class PadAccessibilityService : AccessibilityService() {
                 moveTo(start.x, start.y)
                 lineTo(target.x, target.y)
             }
-            nextButton = if (buttonStroke == null) {
+            val stroke = if (buttonStroke == null) {
                 GestureDescription.StrokeDescription(path, 0, segmentDuration, true)
             } else {
                 buttonStroke!!.continueStroke(path, 0, segmentDuration, true)
             }
+            nextButton = stroke
             nextButtonEnd = target
             buttonContinues = true
-            builder.addStroke(nextButton)
+            builder.addStroke(stroke)
         } else if (buttonStroke != null && buttonEnd != null) {
             val pos = buttonEnd!!
             val path = Path().apply {
                 moveTo(pos.x, pos.y)
                 lineTo(pos.x, pos.y)
             }
-            nextButton = buttonStroke!!.continueStroke(path, 0, 1L, false)
+            val stroke = buttonStroke!!.continueStroke(path, 0, 1L, false)
+            nextButton = stroke
             nextButtonEnd = pos
-            builder.addStroke(nextButton)
+            builder.addStroke(stroke)
         }
 
         gestureInFlight = true
