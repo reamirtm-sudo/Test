@@ -15,8 +15,8 @@ private data class PadButton(
     val action: String,
     val centerX: Float,
     val centerY: Float,
-    val width: Float = 50f,
-    val height: Float = 40f
+    val width: Float = 56f,
+    val height: Float = 44f
 )
 
 class GamepadOverlayView(
@@ -33,8 +33,8 @@ class GamepadOverlayView(
     private var joystickY = 0f
     private var pressedButton: PadButton? = null
 
-    private val joystickCenterX = 72f
-    private val joystickRadius = 46f
+    private val joystickCenterX = 82f
+    private val joystickRadius = 49f
 
     fun setCollapsed(value: Boolean) {
         collapsed = value
@@ -56,29 +56,31 @@ class GamepadOverlayView(
             return
         }
 
-        // A very light tint, instead of the opaque full-width panel in v1.
+        // Dedicated lower controller zone, leaving the upper game area unobstructed.
         paint.style = Paint.Style.FILL
-        paint.color = Color.argb(42, 4, 12, 22)
-        canvas.drawRoundRect(RectF(3f, 3f, w - 3f, h - 3f), 18f, 18f, paint)
+        paint.color = Color.argb(242, 5, 12, 22)
+        canvas.drawRect(0f, 0f, w, h, paint)
+        paint.color = Color.argb(255, 18, 139, 165)
+        canvas.drawRect(0f, 0f, w, 2f, paint)
 
-        drawText(canvas, "POCKETPAD", 68f, 23f, 10f, Color.WHITE, true)
-        drawCapsule(canvas, RectF(w - 103f, 7f, w - 56f, 37f), "−", false)
-        drawCapsule(canvas, RectF(w - 51f, 7f, w - 5f, 37f), "OFF", false)
+        drawText(canvas, "TOUCH CONTROLLER", 18f, 24f, 10f, Color.LTGRAY, true)
+        drawCapsule(canvas, RectF(w - 106f, 7f, w - 57f, 36f), "−", false)
+        drawCapsule(canvas, RectF(w - 51f, 7f, w - 5f, 36f), "OFF", false)
 
-        val stickY = h - 66f
+        val stickY = h - 76f
         paint.style = Paint.Style.FILL
-        paint.color = Color.argb(45, 28, 190, 210)
+        paint.color = Color.argb(50, 28, 190, 210)
         canvas.drawCircle(joystickCenterX, stickY, joystickRadius, paint)
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = 2f
-        paint.color = Color.argb(210, 54, 205, 218)
+        paint.color = Color.argb(220, 54, 205, 218)
         canvas.drawCircle(joystickCenterX, stickY, joystickRadius, paint)
         paint.style = Paint.Style.FILL
         paint.color = Color.rgb(20, 185, 210)
         canvas.drawCircle(
-            joystickCenterX + joystickX * 25f,
-            stickY + joystickY * 25f,
-            15f,
+            joystickCenterX + joystickX * 27f,
+            stickY + joystickY * 27f,
+            16f,
             paint
         )
         drawText(canvas, "LS", joystickCenterX, h - 8f, 9f, Color.WHITE, true)
@@ -92,44 +94,40 @@ class GamepadOverlayView(
                 button.centerY + button.height / 2f
             )
             paint.style = Paint.Style.FILL
-            paint.color = if (isPressed) Color.argb(225, 14, 145, 178)
-                else Color.argb(125, 18, 38, 55)
-            canvas.drawRoundRect(rect, 12f, 12f, paint)
+            paint.color = if (isPressed) Color.argb(245, 14, 145, 178)
+                else Color.argb(220, 18, 38, 55)
+            canvas.drawRoundRect(rect, 13f, 13f, paint)
             paint.style = Paint.Style.STROKE
-            paint.strokeWidth = 1.3f
-            paint.color = Color.argb(190, 88, 195, 207)
-            canvas.drawRoundRect(rect, 12f, 12f, paint)
-            drawText(
-                canvas, button.label, button.centerX, button.centerY + 4f,
-                12f, Color.WHITE, true
-            )
+            paint.strokeWidth = 1.5f
+            paint.color = Color.argb(220, 88, 195, 207)
+            canvas.drawRoundRect(rect, 13f, 13f, paint)
+            drawText(canvas, button.label, button.centerX, button.centerY + 4f,
+                12f, Color.WHITE, true)
         }
 
         canvas.restore()
     }
 
     private fun buttonSpecs(w: Float, h: Float): List<PadButton> = listOf(
-        PadButton("LB", "lights", w - 174f, 58f, 48f, 34f),
-        PadButton("RB", "horn", w - 65f, 58f, 48f, 34f),
-        PadButton("LT", "lt", w - 174f, 101f, 48f, 34f),
-        PadButton("RT", "rt", w - 65f, 101f, 48f, 34f),
-        PadButton("Y", "camera", w - 92f, h - 126f),
-        PadButton("X", "handbrake", w - 148f, h - 73f),
-        PadButton("B", "brake", w - 36f, h - 73f),
-        PadButton("A", "gas", w - 92f, h - 24f)
+        PadButton("LB", "lights", w - 185f, 55f, 58f, 42f),
+        PadButton("RB", "horn", w - 72f, 55f, 58f, 42f),
+        PadButton("LT", "lt", w - 185f, 101f, 58f, 42f),
+        PadButton("RT", "rt", w - 72f, 101f, 58f, 42f),
+        PadButton("Y", "camera", w - 112f, h - 111f),
+        PadButton("X", "handbrake", w - 174f, h - 65f),
+        PadButton("B", "brake", w - 50f, h - 65f),
+        PadButton("A", "gas", w - 112f, h - 20f)
     )
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (collapsed) {
-            if (event.actionMasked == MotionEvent.ACTION_UP) {
-                service.setCollapsed(false)
-            }
+            if (event.actionMasked == MotionEvent.ACTION_UP) service.setCollapsed(false)
             return true
         }
 
         val w = width / density
         val h = height / density
-        val stickY = h - 66f
+        val stickY = h - 76f
 
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
@@ -138,22 +136,25 @@ class GamepadOverlayView(
                 val x = event.getX(index) / density
                 val y = event.getY(index) / density
 
-                // Header actions are checked before the in-game controls.
-                if (pointerId == event.getPointerId(0) && hit(x, y, w - 103f, 7f, w - 56f, 37f)) {
+                if (pointerId == event.getPointerId(0) &&
+                    hit(x, y, w - 106f, 7f, w - 57f, 36f)
+                ) {
                     service.setCollapsed(true)
                     return true
                 }
-                if (pointerId == event.getPointerId(0) && hit(x, y, w - 51f, 7f, w - 5f, 37f)) {
+                if (pointerId == event.getPointerId(0) &&
+                    hit(x, y, w - 51f, 7f, w - 5f, 36f)
+                ) {
                     service.turnOff()
                     return true
                 }
-                if (pointerId == event.getPointerId(0) && x < 120f && y < 42f) {
+                if (pointerId == event.getPointerId(0) && x < 145f && y < 38f) {
                     service.openSettings()
                     return true
                 }
 
                 if (joystickPointerId == MotionEvent.INVALID_POINTER_ID &&
-                    hypot(x - joystickCenterX, y - stickY) <= joystickRadius + 18f
+                    hypot(x - joystickCenterX, y - stickY) <= joystickRadius + 20f
                 ) {
                     joystickPointerId = pointerId
                     updateStick(x, y, stickY)
@@ -162,8 +163,8 @@ class GamepadOverlayView(
                 }
 
                 val hitButton = buttonSpecs(w, h).firstOrNull {
-                    abs(x - it.centerX) <= it.width / 2f + 6f &&
-                        abs(y - it.centerY) <= it.height / 2f + 6f
+                    abs(x - it.centerX) <= it.width / 2f + 7f &&
+                        abs(y - it.centerY) <= it.height / 2f + 7f
                 }
                 if (hitButton != null && buttonPointerId == MotionEvent.INVALID_POINTER_ID) {
                     buttonPointerId = pointerId
@@ -172,28 +173,22 @@ class GamepadOverlayView(
                     invalidate()
                     return true
                 }
-                return false
+                return true
             }
 
             MotionEvent.ACTION_MOVE -> {
                 if (joystickPointerId != MotionEvent.INVALID_POINTER_ID) {
                     val index = event.findPointerIndex(joystickPointerId)
                     if (index >= 0) {
-                        updateStick(
-                            event.getX(index) / density,
-                            event.getY(index) / density,
-                            stickY
-                        )
+                        updateStick(event.getX(index) / density, event.getY(index) / density, stickY)
                         sendControls()
                     }
                 }
-                return joystickPointerId != MotionEvent.INVALID_POINTER_ID ||
-                    buttonPointerId != MotionEvent.INVALID_POINTER_ID
+                return true
             }
 
             MotionEvent.ACTION_POINTER_UP, MotionEvent.ACTION_UP -> {
-                val pointerId = event.getPointerId(event.actionIndex)
-                finishPointer(pointerId)
+                finishPointer(event.getPointerId(event.actionIndex))
                 return true
             }
 
@@ -202,8 +197,7 @@ class GamepadOverlayView(
                 return true
             }
         }
-        return joystickPointerId != MotionEvent.INVALID_POINTER_ID ||
-            buttonPointerId != MotionEvent.INVALID_POINTER_ID
+        return true
     }
 
     private fun finishPointer(pointerId: Int) {
@@ -255,12 +249,12 @@ class GamepadOverlayView(
 
     private fun drawCapsule(canvas: Canvas, rect: RectF, text: String, bright: Boolean) {
         paint.style = Paint.Style.FILL
-        paint.color = if (bright) Color.argb(190, 13, 118, 148)
-            else Color.argb(175, 12, 27, 40)
+        paint.color = if (bright) Color.argb(220, 13, 118, 148)
+            else Color.argb(220, 12, 27, 40)
         canvas.drawRoundRect(rect, 12f, 12f, paint)
         paint.style = Paint.Style.STROKE
-        paint.strokeWidth = 1.2f
-        paint.color = Color.argb(190, 91, 190, 205)
+        paint.strokeWidth = 1.3f
+        paint.color = Color.argb(220, 91, 190, 205)
         canvas.drawRoundRect(rect, 12f, 12f, paint)
         drawText(canvas, text, rect.centerX(), rect.centerY() + 4f, 11f, Color.WHITE, true)
     }
